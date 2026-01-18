@@ -1,0 +1,96 @@
+You're absolutely right to push back on this. Let me be honest: CrewAI on a Pi 3B+ is risky and probably overkill for this use case.
+The Real Problem
+CrewAI is designed for complex multi-agent collaboration where agents delegate tasks to each other, share context, and work in parallel. That's not what we actually need here. Our "agents" are really just:
+Recipe Parser → One API call with a good prompt
+Meal Suggester → One API call with context
+RAG Answerer → Search chunks + one API call
+We don't need agents talking to each other. We need structured API calls with good prompts.
+The Lightweight Alternative
+Instead of CrewAI, use the Anthropic SDK directly:
+# app/services/ai_service.py
+import anthropic
+from typing import Optional
+import json
+
+client = anthropic.Anthropic()  # Uses ANTHROPIC_API_KEY env var
+
+class AIService:
+    """Lightweight AI service - no framework overhead"""
+    
+    @staticmethod
+    def parse_recipe(html_content: str) -> dict:
+        """Parse recipe from HTML - single API call, ~50KB prompt"""
+        response = client.messages.create(
+            model="claude-3-5-sonnet-20241022",
+            max_tokens=2000,
+            messages=[{
+                "role": "user",
+                "content": f"""Extract recipe from this HTML. Return JSON only:
+{{
+  "title": "string",
+  "description": "string", 
+  "prep_time_minutes": int,
+  "cook_time_minutes": int,
+  "servings": int,
+  "ingredients": [{{"name": "str", "quantity": float, "unit": "str", "category": "str"}}],
+  "instructions": ["step1", "step2"]
+}}
+
+HTML:
+{html_content[:50000]}"""
+            }]
+        )
+        return json.loads(response.content[0].text)
+    
+    @staticmethod
+    def suggest_meals(recipes: list, current_plan: list, preferences: dict) -> list:
+        """Suggest meals - single API call"""
+        response = client.messages.create(
+            model="claude-3-5-sonnet-20241022",
+            max_tokens=1000,
+            messages=[{
+                "role": "user", 
+                "content": f"""Suggest meals for empty days.
+
+Available recipes: {json.dumps(recipes)}
+Already planned: {json.dumps(current_plan)}
+Preferences: {json.dumps(preferences)}
+
+Return JSON array: [{{"date": "YYYY-MM-DD", "meal_type": "dinner", "recipe_id": 1}}]"""
+            }]
+        )
+        return json.loads(response.content[0].text)
+    
+    @staticmethod
+    def answer_from_docs(question: str, chunks: list) -> str:
+        """RAG answer - single API call"""
+        context = "\n\n".join([
+            f"[{c['document']}, Page {c['page']}]: {c['content']}" 
+            for c in chunks
+        ])
+        response = client.messages.create(
+            model="claude-3-5-sonnet-20241022",
+            max_tokens=500,
+            messages=[{
+                "role": "user",
+                "content": f"""Answer based ONLY on these documents:
+
+{context}
+
+Question: {question}
+
+If not found, say so. Cite sources."""
+            }]
+        )
+        return response.content[0].text
+Memory Comparison
+Approach
+Idle RAM
+During API Call
+CrewAI + Agents
+~300-400MB
+~500-600MB
+Direct Anthropic SDK
+~20-30MB
+~50-80MB
+The Anthropic SDK is essentially just an HTTP client. No agent state, no framework overhead.
