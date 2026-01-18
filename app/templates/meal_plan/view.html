@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Meal Plan - FamilyMeal{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">Meal Plan</h1>
+            <p class="text-gray-500">{{ week_start.strftime('%B %d') }} - {{ week_end.strftime('%B %d, %Y') }}</p>
+        </div>
+        <div class="flex gap-2">
+            <a href="/meal-plan?week={{ prev_week }}" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 touch-target">
+                &#8592; Previous
+            </a>
+            <a href="/meal-plan?week={{ next_week }}" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 touch-target">
+                Next &#8594;
+            </a>
+        </div>
+    </div>
+
+    {% if meal_plan %}
+    <div class="flex justify-end gap-2">
+        <a href="/shopping-list/generate/{{ meal_plan.id }}" 
+           class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg touch-target flex items-center gap-2">
+            <span>&#128722;</span> Generate Shopping List
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 md:grid-cols-7 gap-4">
+        {% for day in days %}
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden {% if day.is_today %}ring-2 ring-orange-500{% endif %}">
+            <div class="px-4 py-3 {% if day.is_today %}bg-orange-500 text-white{% else %}bg-gray-100{% endif %}">
+                <p class="font-semibold">{{ day.name }}</p>
+                <p class="text-sm {% if day.is_today %}text-orange-100{% else %}text-gray-500{% endif %}">{{ day.date.strftime('%b %d') }}</p>
+            </div>
+            <div class="p-3 space-y-2 min-h-[200px]" id="day-{{ day.date.strftime('%Y-%m-%d') }}">
+                {% for item in day.meals %}
+                <div class="bg-gray-50 rounded-lg p-3 relative group">
+                    <span class="text-xs uppercase text-gray-400 font-medium">{{ item.meal_type }}</span>
+                    <p class="font-medium text-gray-800 text-sm mt-1">{{ item.recipe.title }}</p>
+                    <button hx-delete="/meal-plan/item/{{ item.id }}"
+                            hx-target="closest div.bg-gray-50"
+                            hx-swap="outerHTML"
+                            class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-600 touch-target p-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                {% endfor %}
+                
+                <button onclick="openAddMeal('{{ day.date.strftime('%Y-%m-%d') }}')"
+                        class="w-full py-2 border-2 border-dashed border-gray-300 rounded-lg text-gray-400 hover:border-orange-400 hover:text-orange-500 transition-colors touch-target text-sm">
+                    + Add Meal
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="add-meal-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[80vh] overflow-hidden">
+        <div class="p-4 border-b flex justify-between items-center">
+            <h3 class="text-lg font-semibold">Add Meal</h3>
+            <button onclick="closeAddMeal()" class="text-gray-400 hover:text-gray-600 touch-target p-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <form id="add-meal-form" hx-post="/meal-plan/add" hx-target="#meal-plan-content" hx-swap="innerHTML" class="p-4 space-y-4">
+            <input type="hidden" name="date" id="meal-date">
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Meal Type</label>
+                <select name="meal_type" class="w-full px-4 py-2 border border-gray-300 rounded-lg touch-target">
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner" selected>Dinner</option>
+                    <option value="snack">Snack</option>
+                </select>
+            </div>
+            
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Recipe</label>
+                <select name="recipe_id" required class="w-full px-4 py-2 border border-gray-300 rounded-lg touch-target">
+                    <option value="">Select a recipe...</option>
+                    {% for recipe in recipes %}
+                    <option value="{{ recipe.id }}">{{ recipe.title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="flex justify-end gap-2 pt-4">
+                <button type="button" onclick="closeAddMeal()" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 touch-target">
+                    Cancel
+                </button>
+                <button type="submit" onclick="closeAddMeal()" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg touch-target">
+                    Add Meal
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openAddMeal(date) {
+    document.getElementById('meal-date').value = date;
+    document.getElementById('add-meal-modal').classList.remove('hidden');
+}
+
+function closeAddMeal() {
+    document.getElementById('add-meal-modal').classList.add('hidden');
+}
+
+document.getElementById('add-meal-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeAddMeal();
+});
+</script>
+{% endblock %}

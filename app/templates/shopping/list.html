@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Shopping Lists - FamilyMeal{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 class="text-3xl font-bold text-gray-800">Shopping Lists</h1>
+    </div>
+
+    {% if lists %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for list in lists %}
+        <a href="/shopping-list/{{ list.id }}" class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h3 class="font-semibold text-gray-800">{{ list.name or 'Shopping List' }}</h3>
+                    <p class="text-sm text-gray-500">{{ list.created_at.strftime('%B %d, %Y') }}</p>
+                </div>
+                <span class="text-2xl">&#128722;</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="flex-1 bg-gray-200 rounded-full h-2">
+                    {% set checked = list.items | selectattr('is_checked') | list | length %}
+                    {% set total = list.items | length %}
+                    {% set percent = (checked / total * 100) if total > 0 else 0 %}
+                    <div class="bg-green-500 h-2 rounded-full" style="width: {{ percent }}%"></div>
+                </div>
+                <span class="text-sm text-gray-500">{{ checked }}/{{ total }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-xl shadow-sm p-12 text-center">
+        <span class="text-6xl">&#128722;</span>
+        <p class="text-gray-500 mt-4">No shopping lists yet</p>
+        <p class="text-sm text-gray-400 mt-2">Generate a shopping list from your meal plan</p>
+        <a href="/meal-plan" class="inline-block mt-4 bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-lg">
+            Go to Meal Plan
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

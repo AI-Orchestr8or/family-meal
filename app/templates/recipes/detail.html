@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}{{ recipe.title }} - FamilyMeal{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-6">
+    <div class="flex items-center gap-4 mb-4">
+        <a href="/recipes" class="text-gray-500 hover:text-gray-700 touch-target p-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+        </a>
+        <h1 class="text-3xl font-bold text-gray-800 flex-1">{{ recipe.title }}</h1>
+        <button hx-post="/recipes/{{ recipe.id }}/favorite"
+                hx-swap="none"
+                class="touch-target p-2 text-2xl {% if recipe.is_favorite %}text-red-500{% else %}text-gray-300 hover:text-red-400{% endif %}"
+                onclick="this.textContent = this.textContent.trim() === '&#10084;' ? '&#9825;' : '&#10084;'; this.classList.toggle('text-red-500'); this.classList.toggle('text-gray-300');">
+            {% if recipe.is_favorite %}&#10084;{% else %}&#9825;{% endif %}
+        </button>
+    </div>
+
+    {% if recipe.description %}
+    <p class="text-gray-600 text-lg">{{ recipe.description }}</p>
+    {% endif %}
+
+    <div class="bg-white rounded-xl shadow-sm p-6">
+        <div class="flex flex-wrap gap-6 text-center">
+            <div class="flex-1 min-w-[100px]">
+                <p class="text-3xl font-bold text-orange-600">{{ recipe.prep_time_minutes }}</p>
+                <p class="text-sm text-gray-500">Prep (min)</p>
+            </div>
+            <div class="flex-1 min-w-[100px]">
+                <p class="text-3xl font-bold text-orange-600">{{ recipe.cook_time_minutes }}</p>
+                <p class="text-sm text-gray-500">Cook (min)</p>
+            </div>
+            <div class="flex-1 min-w-[100px]">
+                <p class="text-3xl font-bold text-orange-600">{{ recipe.prep_time_minutes + recipe.cook_time_minutes }}</p>
+                <p class="text-sm text-gray-500">Total (min)</p>
+            </div>
+            <div class="flex-1 min-w-[100px]">
+                <p class="text-3xl font-bold text-orange-600">{{ recipe.servings }}</p>
+                <p class="text-sm text-gray-500">Servings</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-1">
+            <div class="bg-white rounded-xl shadow-sm p-6 sticky top-20">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Ingredients</h2>
+                <ul class="space-y-2">
+                    {% for ing in recipe.ingredients %}
+                    <li class="flex items-start gap-2 py-2 border-b border-gray-100 last:border-0">
+                        <span class="text-orange-500 mt-0.5">&#8226;</span>
+                        <span>
+                            {% if ing.quantity %}{{ ing.quantity }}{% endif %}
+                            {% if ing.unit %}{{ ing.unit }}{% endif %}
+                            <strong>{{ ing.name }}</strong>
+                            {% if ing.notes %}<span class="text-gray-500 text-sm">({{ ing.notes }})</span>{% endif %}
+                        </span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if recipe.ingredients|length == 0 %}
+                <p class="text-gray-500 text-center py-4">No ingredients listed</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="lg:col-span-2">
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Instructions</h2>
+                {% if instructions %}
+                <ol class="space-y-4">
+                    {% for step in instructions %}
+                    <li class="flex gap-4">
+                        <span class="flex-shrink-0 w-8 h-8 bg-orange-100 text-orange-600 rounded-full flex items-center justify-center font-bold">
+                            {{ loop.index }}
+                        </span>
+                        <p class="text-gray-700 pt-1">{{ step }}</p>
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p class="text-gray-500 text-center py-4">No instructions available</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {% if recipe.source_url %}
+    <div class="text-center">
+        <a href="{{ recipe.source_url }}" target="_blank" rel="noopener" class="text-blue-600 hover:text-blue-700 text-sm">
+            View original recipe &#8594;
+        </a>
+    </div>
+    {% endif %}
+
+    <div class="flex justify-between items-center pt-4 border-t">
+        <a href="/recipes/{{ recipe.id }}/edit" class="text-orange-600 hover:text-orange-700 touch-target py-2">
+            Edit Recipe
+        </a>
+        <button hx-delete="/recipes/{{ recipe.id }}"
+                hx-confirm="Are you sure you want to delete '{{ recipe.title }}'?"
+                hx-target="body"
+                class="text-red-500 hover:text-red-700 touch-target py-2">
+            Delete Recipe
+        </button>
+    </div>
+</div>
+{% endblock %}

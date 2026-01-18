@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Manuals - FamilyMeal{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 class="text-3xl font-bold text-gray-800">Manuals & Documents</h1>
+        <div class="flex gap-2">
+            <a href="/documents/ask" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg touch-target flex items-center gap-2">
+                <span>&#128172;</span> Ask a Question
+            </a>
+            <a href="/documents/upload" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg touch-target flex items-center gap-2">
+                <span>&#128196;</span> Upload PDF
+            </a>
+        </div>
+    </div>
+
+    {% if documents %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for doc in documents %}
+        <div class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow">
+            <div class="flex items-start gap-4">
+                <div class="text-4xl text-red-500">&#128196;</div>
+                <div class="flex-1">
+                    <h3 class="font-semibold text-gray-800">{{ doc.title or doc.filename }}</h3>
+                    <p class="text-sm text-gray-500">{{ doc.filename }}</p>
+                    <p class="text-xs text-gray-400 mt-1">{{ doc.uploaded_at.strftime('%B %d, %Y') }}</p>
+                    <p class="text-xs text-gray-400">{{ doc.chunks | length }} chunks indexed</p>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button hx-delete="/documents/{{ doc.id }}"
+                        hx-confirm="Are you sure you want to delete '{{ doc.title or doc.filename }}'?"
+                        hx-target="closest div.bg-white"
+                        hx-swap="outerHTML"
+                        class="text-red-500 hover:text-red-700 text-sm touch-target py-2">
+                    Delete
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white rounded-xl shadow-sm p-12 text-center">
+        <span class="text-6xl">&#128196;</span>
+        <p class="text-gray-500 mt-4">No documents uploaded yet</p>
+        <p class="text-sm text-gray-400 mt-2">Upload appliance manuals, cookbooks, or other PDFs to search them with AI</p>
+        <a href="/documents/upload" class="inline-block mt-4 bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-lg">
+            Upload Your First Document
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

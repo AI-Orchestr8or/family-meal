@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - FamilyMeal{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h1 class="text-3xl font-bold text-gray-800">Welcome to FamilyMeal</h1>
+        <div class="text-sm text-gray-500">
+            {% if api_configured %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    AI Ready
+                </span>
+            {% else %}
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                    AI Not Configured
+                </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <a href="/recipes" class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow border-l-4 border-orange-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Total Recipes</p>
+                    <p class="text-3xl font-bold text-gray-800">{{ stats.recipes }}</p>
+                </div>
+                <span class="text-4xl">&#128214;</span>
+            </div>
+        </a>
+
+        <a href="/recipes?favorites=true" class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow border-l-4 border-red-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Favorites</p>
+                    <p class="text-3xl font-bold text-gray-800">{{ stats.favorites }}</p>
+                </div>
+                <span class="text-4xl">&#10084;</span>
+            </div>
+        </a>
+
+        <a href="/meal-plan" class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow border-l-4 border-blue-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">This Week</p>
+                    <p class="text-3xl font-bold text-gray-800">{{ stats.planned_meals }}</p>
+                </div>
+                <span class="text-4xl">&#128197;</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-2">meals planned</p>
+        </a>
+
+        <a href="/shopping-list" class="bg-white rounded-xl shadow-sm p-6 hover:shadow-md transition-shadow border-l-4 border-green-500">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Shopping Lists</p>
+                    <p class="text-3xl font-bold text-gray-800">{{ stats.shopping_lists }}</p>
+                </div>
+                <span class="text-4xl">&#128722;</span>
+            </div>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-800">Quick Actions</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <a href="/recipes/new" class="bg-orange-50 hover:bg-orange-100 rounded-lg p-4 text-center transition-colors touch-target flex flex-col items-center justify-center">
+                    <span class="text-2xl mb-2">&#10133;</span>
+                    <span class="text-sm font-medium text-orange-700">Add Recipe</span>
+                </a>
+                <a href="/recipes/import" class="bg-blue-50 hover:bg-blue-100 rounded-lg p-4 text-center transition-colors touch-target flex flex-col items-center justify-center">
+                    <span class="text-2xl mb-2">&#127760;</span>
+                    <span class="text-sm font-medium text-blue-700">Import from URL</span>
+                </a>
+                <a href="/meal-plan" class="bg-purple-50 hover:bg-purple-100 rounded-lg p-4 text-center transition-colors touch-target flex flex-col items-center justify-center">
+                    <span class="text-2xl mb-2">&#128197;</span>
+                    <span class="text-sm font-medium text-purple-700">Plan Meals</span>
+                </a>
+                <a href="/documents/upload" class="bg-green-50 hover:bg-green-100 rounded-lg p-4 text-center transition-colors touch-target flex flex-col items-center justify-center">
+                    <span class="text-2xl mb-2">&#128196;</span>
+                    <span class="text-sm font-medium text-green-700">Upload Manual</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-semibold text-gray-800">Recent Recipes</h2>
+                <a href="/recipes" class="text-orange-600 hover:text-orange-700 text-sm">View all</a>
+            </div>
+            {% if recent_recipes %}
+                <div class="space-y-3">
+                    {% for recipe in recent_recipes %}
+                    <a href="/recipes/{{ recipe.id }}" class="block p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-medium text-gray-800">{{ recipe.title }}</p>
+                                <p class="text-sm text-gray-500">{{ recipe.prep_time_minutes + recipe.cook_time_minutes }} min total</p>
+                            </div>
+                            {% if recipe.is_favorite %}
+                                <span class="text-red-500">&#10084;</span>
+                            {% endif %}
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-gray-500 text-center py-8">No recipes yet. Add your first recipe!</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if api_usage %}
+    <div class="bg-white rounded-xl shadow-sm p-6">
+        <h2 class="text-xl font-semibold text-gray-800 mb-4">API Usage This Month</h2>
+        <div class="flex flex-wrap gap-6">
+            <div>
+                <p class="text-sm text-gray-500">Requests</p>
+                <p class="text-2xl font-bold">{{ api_usage.requests }}</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Cost</p>
+                <p class="text-2xl font-bold {% if api_usage.cost_eur > 4 %}text-red-600{% else %}text-green-600{% endif %}">
+                    {{ "%.2f"|format(api_usage.cost_eur) }} EUR
+                </p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Budget Remaining</p>
+                <p class="text-2xl font-bold">{{ "%.2f"|format(api_usage.budget_remaining) }} EUR</p>
+            </div>
+        </div>
+        <div class="mt-4 bg-gray-200 rounded-full h-2.5">
+            <div class="bg-orange-600 h-2.5 rounded-full" style="width: {{ (api_usage.cost_eur / 5 * 100)|int }}%"></div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+<li class="px-4 py-3 flex items-center gap-3 {% if item.is_checked %}bg-gray-50{% endif %}" id="item-{{ item.id }}">
+    <button hx-post="/shopping-list/item/{{ item.id }}/toggle"
+            hx-target="#item-{{ item.id }}"
+            hx-swap="outerHTML"
+            class="w-6 h-6 rounded-full border-2 flex items-center justify-center touch-target
+                   {% if item.is_checked %}bg-green-500 border-green-500 text-white{% else %}border-gray-300 hover:border-green-400{% endif %}">
+        {% if item.is_checked %}
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+        </svg>
+        {% endif %}
+    </button>
+    <span class="flex-1 {% if item.is_checked %}line-through text-gray-400{% else %}text-gray-800{% endif %}">
+        {% if item.quantity %}{{ item.quantity }}{% endif %}
+        {% if item.unit %}{{ item.unit }}{% endif %}
+        {{ item.name }}
+    </span>
+</li>

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}{{ shopping_list.name or 'Shopping List' }} - FamilyMeal{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+    <div class="flex items-center gap-4 mb-4">
+        <a href="/shopping-list" class="text-gray-500 hover:text-gray-700 touch-target p-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+            </svg>
+        </a>
+        <div class="flex-1">
+            <h1 class="text-2xl font-bold text-gray-800">{{ shopping_list.name or 'Shopping List' }}</h1>
+            <p class="text-sm text-gray-500">{{ shopping_list.created_at.strftime('%B %d, %Y') }}</p>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow-sm p-4">
+        {% set checked = shopping_list.items | selectattr('is_checked') | list | length %}
+        {% set total = shopping_list.items | length %}
+        {% set percent = (checked / total * 100) if total > 0 else 0 %}
+        
+        <div class="flex items-center gap-4 mb-2">
+            <div class="flex-1 bg-gray-200 rounded-full h-3">
+                <div class="bg-green-500 h-3 rounded-full transition-all duration-300" style="width: {{ percent }}%"></div>
+            </div>
+            <span class="text-lg font-semibold text-gray-700" id="progress-text">{{ checked }}/{{ total }}</span>
+        </div>
+        <p class="text-sm text-gray-500 text-center">
+            {% if percent == 100 %}
+                All done! &#127881;
+            {% elif percent > 50 %}
+                More than halfway there!
+            {% else %}
+                Keep shopping!
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="space-y-4" id="shopping-items">
+        {% for category, items in items_by_category.items() %}
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-gray-100 border-b">
+                <h3 class="font-semibold text-gray-700 capitalize flex items-center gap-2">
+                    {% if category == 'produce' %}&#129382;{% elif category == 'meat' %}&#129385;{% elif category == 'dairy' %}&#129472;{% elif category == 'pantry' %}&#127834;{% elif category == 'frozen' %}&#10052;{% else %}&#128230;{% endif %}
+                    {{ category }}
+                    <span class="text-sm font-normal text-gray-500">({{ items | length }})</span>
+                </h3>
+            </div>
+            <ul class="divide-y divide-gray-100">
+                {% for item in items %}
+                <li class="px-4 py-3 flex items-center gap-3 {% if item.is_checked %}bg-gray-50{% endif %}" id="item-{{ item.id }}">
+                    <button hx-post="/shopping-list/item/{{ item.id }}/toggle"
+                            hx-target="#item-{{ item.id }}"
+                            hx-swap="outerHTML"
+                            class="w-6 h-6 rounded-full border-2 flex items-center justify-center touch-target
+                                   {% if item.is_checked %}bg-green-500 border-green-500 text-white{% else %}border-gray-300 hover:border-green-400{% endif %}">
+                        {% if item.is_checked %}
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path>
+                        </svg>
+                        {% endif %}
+                    </button>
+                    <span class="flex-1 {% if item.is_checked %}line-through text-gray-400{% else %}text-gray-800{% endif %}">
+                        {% if item.quantity %}{{ item.quantity }}{% endif %}
+                        {% if item.unit %}{{ item.unit }}{% endif %}
+                        {{ item.name }}
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% if not shopping_list.items %}
+    <div class="bg-white rounded-xl shadow-sm p-12 text-center">
+        <span class="text-6xl">&#128722;</span>
+        <p class="text-gray-500 mt-4">No items in this list</p>
+    </div>
+    {% endif %}
+
+    <div class="flex justify-between items-center pt-4">
+        <button hx-delete="/shopping-list/{{ shopping_list.id }}"
+                hx-confirm="Are you sure you want to delete this shopping list?"
+                class="text-red-500 hover:text-red-700 touch-target py-2">
+            Delete List
+        </button>
+    </div>
+</div>
+{% endblock %}

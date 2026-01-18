@@ -1,0 +1,53 @@
+{% if recipes %}
+    {% for recipe in recipes %}
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+        <div class="p-4">
+            <div class="flex justify-between items-start mb-2">
+                <a href="/recipes/{{ recipe.id }}" class="text-lg font-semibold text-gray-800 hover:text-orange-600 flex-1">
+                    {{ recipe.title }}
+                </a>
+                <button hx-post="/recipes/{{ recipe.id }}/favorite"
+                        hx-swap="outerHTML"
+                        hx-target="closest div.bg-white"
+                        class="touch-target p-2 -mr-2 -mt-2 text-xl {% if recipe.is_favorite %}text-red-500{% else %}text-gray-300 hover:text-red-400{% endif %}">
+                    {% if recipe.is_favorite %}&#10084;{% else %}&#9825;{% endif %}
+                </button>
+            </div>
+            {% if recipe.description %}
+            <p class="text-gray-600 text-sm mb-3 line-clamp-2">{{ recipe.description }}</p>
+            {% endif %}
+            <div class="flex items-center gap-4 text-sm text-gray-500">
+                <span class="flex items-center gap-1">
+                    <span>&#9201;</span> {{ recipe.prep_time_minutes + recipe.cook_time_minutes }} min
+                </span>
+                <span class="flex items-center gap-1">
+                    <span>&#127869;</span> {{ recipe.servings }} servings
+                </span>
+                <span class="flex items-center gap-1">
+                    <span>&#127859;</span> {{ recipe.ingredients|length }} ingredients
+                </span>
+            </div>
+        </div>
+        <div class="bg-gray-50 px-4 py-2 flex justify-between items-center">
+            <a href="/recipes/{{ recipe.id }}" class="text-orange-600 hover:text-orange-700 text-sm font-medium touch-target py-2">
+                View Recipe
+            </a>
+            <button hx-delete="/recipes/{{ recipe.id }}"
+                    hx-confirm="Are you sure you want to delete '{{ recipe.title }}'?"
+                    hx-target="closest div.bg-white"
+                    hx-swap="outerHTML swap:0.3s"
+                    class="text-red-500 hover:text-red-700 text-sm touch-target py-2">
+                Delete
+            </button>
+        </div>
+    </div>
+    {% endfor %}
+{% else %}
+    <div class="col-span-full text-center py-12 bg-white rounded-xl">
+        <span class="text-6xl">&#127859;</span>
+        <p class="text-gray-500 mt-4">No recipes found</p>
+        <a href="/recipes/new" class="inline-block mt-4 bg-orange-600 hover:bg-orange-700 text-white px-6 py-2 rounded-lg">
+            Add your first recipe
+        </a>
+    </div>
+{% endif %}
