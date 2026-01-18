@@ -96,8 +96,15 @@ async def recipe_import_page(request: Request):
 async def recipe_import(request: Request, url: str = Form(...), db: Session = Depends(get_db)):
     import httpx
     from bs4 import BeautifulSoup
+    from app.services.ai_service import is_budget_exceeded
     
     try:
+        if is_budget_exceeded(db):
+            return templates.TemplateResponse("recipes/_import_result.html", {
+                "request": request,
+                "error": "Monthly API budget exceeded (5 EUR). Please wait until next month."
+            })
+        
         async with httpx.AsyncClient() as client:
             response = await client.get(url, follow_redirects=True, timeout=30.0)
             response.raise_for_status()
@@ -106,9 +113,9 @@ async def recipe_import(request: Request, url: str = Form(...), db: Session = De
         soup = BeautifulSoup(html, 'html.parser')
         for script in soup(["script", "style", "nav", "footer", "header"]):
             script.decompose()
-        clean_html = soup.get_text(separator='\n', strip=True)[:50000]
+        clean_html = str(soup)[:50000]
         
-        parsed = AIService.parse_recipe(html, db)
+        parsed = AIService.parse_recipe(clean_html, db)
         parsed["source_url"] = url
         
         return templates.TemplateResponse("recipes/_import_result.html", {
@@ -483,6 +490,14 @@ async def documents_ask_page(request: Request, db: Session = Depends(get_db)):
 
 @app.post("/documents/search", response_class=HTMLResponse)
 async def documents_search(request: Request, question: str = Form(...), db: Session = Depends(get_db)):
+    from app.services.ai_service import is_budget_exceeded
+    
+    if is_budget_exceeded(db):
+        return templates.TemplateResponse("documents/_answer.html", {
+            "request": request,
+            "error": "Monthly API budget exceeded (5 EUR). Please wait until next month."
+        })
+    
     chunks = db.query(DocumentChunk).join(Document).all()
     
     question_words = set(question.lower().split())
